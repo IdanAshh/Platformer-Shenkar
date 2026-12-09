@@ -8,40 +8,32 @@ public class BasicPlayer : MonoBehaviour
 
     [Header("Ground check")]
     public LayerMask groundLayer;          // set this in the Inspector
-    public float groundCheckDistance = 0.1f;
 
     private Rigidbody2D rb;
-    private Collider2D col;
     private float moveX;
     private bool jumpRequested;
 
     private void Start()
     {
         rb = GetComponent<Rigidbody2D>();
-        col = GetComponent<Collider2D>();
         Application.targetFrameRate = 60;
         if (rb == null)
         {
             Debug.Log("can't find the rigidbody on the player gameobject");
         }
-        if (col == null)
-        {
-            Debug.Log("can't find a collider on the player gameobject");
-        }
     }
 
     private bool IsGrounded()
     {
-        if (col == null) return false;
+        if (rb == null) return false;
 
-        Bounds b = col.bounds;
+        // true only when something on the ground layer is holding the player up from below,
+        // so stairs the player is passing through don't count
+        ContactFilter2D filter = new ContactFilter2D();
+        filter.SetLayerMask(groundLayer);
+        filter.SetNormalAngle(45f, 135f);   // 90 degrees = pointing straight up
 
-        // start just below the player's own collider so the ray never hits the player
-        Vector2 origin = new Vector2(b.center.x, b.min.y - 0.01f);
-        RaycastHit2D hit = Physics2D.Raycast(origin, Vector2.down, groundCheckDistance, groundLayer);
-
-        Debug.DrawRay(origin, Vector2.down * groundCheckDistance, hit.collider != null ? Color.green : Color.red);
-        return hit.collider != null;
+        return rb.IsTouching(filter);
     }
 
     private void Update()
